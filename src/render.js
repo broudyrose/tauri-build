@@ -1,4 +1,4 @@
-import { hhmmNow, hasRealSessions } from "./data.js";
+import { getCardItems, hhmmNow, hasRealSessions, SHOW_HERO_TEXT } from "./data.js";
 
 const HERO_TITLE_SHINE_DEFAULT_FIRST_DELAY_MS = 1500; // Запасная задержка первого блика, если значение отсутствует в styles.css.
 const HERO_TITLE_SHINE_DEFAULT_INTERVAL_MS = 15000; // Запасная пауза между бликами, если значение отсутствует в styles.css.
@@ -128,6 +128,7 @@ function triggerHeroTitleShine() {
 }
 
 export function startHeroTitleShine() {
+  if (!SHOW_HERO_TEXT) return;
   if (heroTitleShineTimer || heroTitleShineCleanupTimer) return;
   heroTitleShineTimer = window.setTimeout(
     triggerHeroTitleShine,
@@ -845,7 +846,7 @@ function heroHtml(item) {
         <div class="heroShade heroShadeBottom"></div>
         <div class="heroShade heroShadeCards"></div>
       </div>
-      <div class="heroContent">
+      ${SHOW_HERO_TEXT ? `<div class="heroContent">
         <div class="heroText">
           <div class="heroSchedule">${advertising ? "В репертуаре" : `${sortByTime ? "Далее в" : "В"} ${escapeHtml(item.time)}`}</div>
           <div class="heroTitleGroup">
@@ -861,7 +862,7 @@ function heroHtml(item) {
             <span class="heroPriceSlot">${priceOrSoldoutHtml(item)}</span>
           </div>
         </div>
-      </div>
+      </div>` : ""}
     </section>
   `;
 }
@@ -905,10 +906,10 @@ export function renderFive(items, options = {}) {
         <div class="heroMount">
           <div class="heroGrid" aria-hidden="true"></div>
           <div class="heroSessionSlot"></div>
-          <div class="scheduleDivider" aria-label="Позже сегодня">
+          ${SHOW_HERO_TEXT ? `<div class="scheduleDivider" aria-label="Позже сегодня">
             <span>Позже сегодня</span>
             <i aria-hidden="true"></i>
-          </div>
+          </div>` : ""}
         </div>
         <div class="sessionList"></div>
       </div>
@@ -925,7 +926,7 @@ export function renderFive(items, options = {}) {
   if (!list || !heroMount || !hero) return { track: null, createdRows: [] };
 
   const heroItem = items[0] || null;
-  const cardItems = items.slice(1);
+  const cardItems = getCardItems(items);
   const advertising = Boolean(heroItem?.advertising);
   const sortByTime = heroItem?.sort_by_time_status !== false;
 

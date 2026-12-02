@@ -5,7 +5,7 @@ import {
   setAnimating,
   cancelAllAnimations,
 } from "./render.js";
-import { sameSequence, sameContent } from "./data.js";
+import { getCardItems, sameSequence, sameContent, SHOW_HERO_TEXT } from "./data.js";
 
 /* Настройки всех переходов расписания */
 const BASE_SCENE_WIDTH = 1280; // Базовая ширина сцены, относительно которой пересчитываются координаты анимаций.
@@ -93,8 +93,8 @@ function buildRidRoles(items, knownUpcomingRids) {
   });
 
   const heroRid = String(items?.[0]?.rid ?? "");
-  if (heroRid) roles.set(heroRid, RID_ROLE_HERO);
-  (items || []).slice(1).forEach((item) => {
+  if (SHOW_HERO_TEXT && heroRid) roles.set(heroRid, RID_ROLE_HERO);
+  getCardItems(items).forEach((item) => {
     roles.set(String(item.rid), RID_ROLE_CARD);
   });
 
@@ -104,14 +104,15 @@ function buildRidRoles(items, knownUpcomingRids) {
 function needsCauseAwareLayout(nextItems, previousRoles, changedTimeRids) {
   const nextHeroRid = String(nextItems?.[0]?.rid ?? "");
   if (
-    nextHeroRid
+    SHOW_HERO_TEXT
+    && nextHeroRid
     && changedTimeRids.has(nextHeroRid)
     && previousRoles.get(nextHeroRid) !== RID_ROLE_HERO
   ) {
     return true;
   }
 
-  return (nextItems || []).slice(1).some((item) => {
+  return getCardItems(nextItems).some((item) => {
     const rid = String(item.rid);
     const previousRole = previousRoles.get(rid);
 
@@ -144,11 +145,11 @@ function captureRows() {
 
 function reusableRowRids(current, target) {
   const currentRows = new Map(
-    (current || []).slice(1).map((item) => [String(item.rid), item])
+    getCardItems(current).map((item) => [String(item.rid), item])
   );
   const reusable = new Set();
 
-  (target || []).slice(1).forEach((item) => {
+  getCardItems(target).forEach((item) => {
     const previous = currentRows.get(String(item.rid));
     if (sameVisualItem(previous, item)) reusable.add(String(item.rid));
   });
@@ -216,11 +217,11 @@ function itemFieldChanges(previous, next, includeHeroMedia = false) {
 
 function changedRows(current, target) {
   const currentRows = new Map(
-    (current || []).slice(1).map((item) => [String(item.rid), item])
+    getCardItems(current).map((item) => [String(item.rid), item])
   );
   const changed = new Map();
 
-  (target || []).slice(1).forEach((item) => {
+  getCardItems(target).forEach((item) => {
     const previous = currentRows.get(String(item.rid));
     if (!previous || sameContent([previous], [item])) return;
     const fields = itemFieldChanges(previous, item);
@@ -302,7 +303,7 @@ function planLeavingRows(
   reusableRids = null
 ) {
   const nextHeroRid = String(nextItems?.[0]?.rid ?? "");
-  const nextCardRids = new Set((nextItems || []).slice(1).map((item) => String(item.rid)));
+  const nextCardRids = new Set(getCardItems(nextItems).map((item) => String(item.rid)));
   const removed = [];
   const promoted = [];
   const displaced = [];
@@ -311,7 +312,7 @@ function planLeavingRows(
     if (nextCardRids.has(rid) && (!reusableRids || reusableRids.has(rid))) return;
     const ghost = cloneRowAsGhost(row);
     if (!ghost) return;
-    if (row.index === 0 && row.rid === nextHeroRid) promoted.push(ghost);
+    if (SHOW_HERO_TEXT && row.index === 0 && row.rid === nextHeroRid) promoted.push(ghost);
     else if (
       nextRoles?.get(rid) === RID_ROLE_RESERVE
       && !changedTimeRids?.has(rid)
@@ -402,11 +403,11 @@ function planHeroSwap(currentItems, nextItems) {
   if (!current && !next) return null;
 
   if (!sameVisualItem(current, next)) {
-    return { swapContent: true, swapMedia: true };
+    return { swapContent: SHOW_HERO_TEXT, swapMedia: true };
   }
 
   const changed = itemFieldChanges(current, next, true);
-  const swapContent = ["scheduleMode", "time", "title", "duration", "age", "hall", "price"]
+  const swapContent = SHOW_HERO_TEXT && ["scheduleMode", "time", "title", "duration", "age", "hall", "price"]
     .some((field) => changed.has(field));
   const swapMedia = changed.has("media");
   return swapContent || swapMedia ? { swapContent, swapMedia } : null;

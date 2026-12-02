@@ -1,9 +1,17 @@
 /// data.js
 export const AUTO_POLL = true;
 export const POLL_MS = 1000;
-export const VISIBLE_SESSIONS = 6;
+export const BOARD_DESIGN_VERSION = 2; // 1 — Hero и пять карточек, 2 — пять карточек с фоном первой.
+export const SHOW_HERO_TEXT = BOARD_DESIGN_VERSION === 1;
+const CARD_COUNT = 5;
+const FIRST_CARD_INDEX = SHOW_HERO_TEXT ? 1 : 0;
+export const VISIBLE_SESSIONS = FIRST_CARD_INDEX + CARD_COUNT;
 export const FETCH_SESSIONS = VISIBLE_SESSIONS + 1;
 export const DEBUG_NOW_OVERRIDE = null;
+
+export function getCardItems(items) {
+  return (items || []).slice(FIRST_CARD_INDEX, VISIBLE_SESSIONS);
+}
 
 let inFlight = false;
 let latestVxodValue = 2;
